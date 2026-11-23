@@ -51,6 +51,7 @@ PROJECT_DIR=/path/to/project docker compose run --rm \
 ## Security & Ephemeral Lifecycle
 
 - 🛡️ **Non-Root & Hardened**: Runs strictly as user `agent` (`UID 1000`), strips SUID/SGID binaries, drops all capabilities (`cap_drop: ALL`), and prevents privilege escalation (`no-new-privileges`).
+- 🔑 **Isolated GitHub SSH Access**: Mounts only `~/.ssh/github` and `~/.ssh/known_hosts` read-only (`:ro`) so the agent can `git push` to GitHub without access to other host SSH keys.
 - ⚡ **Resource Limits**: Capped at 2 CPUs, 4 GB RAM (swap disabled), and 250 PIDs.
 - 💥 **Auto-Cleanup**: Container layers and in-memory `/tmp` (`tmpfs`) vanish completely upon exit (`--rm`).
 - 🤖 **Autonomous Antigravity**: Pre-configured via [settings.json](settings.json), persistent sandbox state volume (`ai-agent-sandbox-agy-state`), and mounted `history.jsonl` for prompt history.

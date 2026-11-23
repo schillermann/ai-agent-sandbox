@@ -57,8 +57,8 @@ RUN curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr
 # Kept before COPY commands so rebuilds with script changes are instantaneous
 RUN groupadd -g 1000 agent && \
     useradd -u 1000 -g agent -m -s /bin/bash agent && \
-    mkdir -p /workspace /home/agent/.gemini/antigravity-cli /home/agent/.npm-global && \
-    chmod 700 /home/agent/.gemini/antigravity-cli && \
+    mkdir -p /workspace /home/agent/.gemini/antigravity-cli /home/agent/.npm-global /home/agent/.ssh && \
+    chmod 700 /home/agent/.gemini/antigravity-cli /home/agent/.ssh && \
     chown -R agent:agent /workspace /home/agent && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + 2>/dev/null || true
 

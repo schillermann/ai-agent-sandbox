@@ -24,6 +24,12 @@ fi
 git config --global --add safe.directory /workspace 2>/dev/null || true
 git config --global --add safe.directory '*' 2>/dev/null || true
 
+# Configure SSH for GitHub push/pull if the read-only GitHub SSH key is mounted
+if [ -f "/home/agent/.ssh/github" ]; then
+    chmod 700 /home/agent/.ssh 2>/dev/null || true
+    git config --global core.sshCommand "ssh -i /home/agent/.ssh/github -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+fi
+
 # Set default editor to standard vi / vim-tiny
 export EDITOR="${EDITOR:-vi}"
 export VISUAL="${VISUAL:-vi}"
