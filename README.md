@@ -6,6 +6,8 @@ A hardened, ephemeral Docker sandbox for running Google Antigravity (`agy`) and 
 
 ## Profiles & Services
 
+All profiles inherit from `base`, which includes `uv` and the latest stable Python interpreter (`python` / `python3`) out of the box for quick scripting and prototyping.
+
 Select the profile that fits your project in [docker-compose.yml](docker-compose.yml):
 
 | Service | Toolchains & Libraries |

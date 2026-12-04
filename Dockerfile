@@ -3,8 +3,8 @@
 # Optimized for running AI coding agents (such as Antigravity) safely.
 #
 # Available Stages / Targets:
-#   - base:              Minimal core sandbox (hardened, unprivileged 'agent', agy CLI, entrypoint)
-#   - python-base:       Base Python environment managed by uv (shared foundation for Python stages)
+#   - base:              Minimal core sandbox (hardened, unprivileged 'agent', agy CLI, uv + latest Python, entrypoint)
+#   - python-base:       Shared foundation adding the pinned project Python version via uv (default 3.12)
 #   - web-ai-assistant:  Python backend + JavaScript frontend development (Web & AI Assistant profile)
 #   - rust-base:         Base Rust toolchain (stable, Cargo, rustc, Clippy, Rustfmt)
 #   - rust-game:         rust-base + X11/OpenGL/Wayland libraries (Game engine & graphics profile)
@@ -52,14 +52,32 @@ RUN curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr
     chmod +x /usr/local/bin/agy && \
     rm -rf /root/.cache
 
-# Create unprivileged 'agent' user (UID 1000, GID 1000), prepare mountpoints with strict permissions,
-# and strip SUID/SGID bits from all system binaries for defense-in-depth against privilege escalation
+# Create unprivileged 'agent' user (UID 1000, GID 1000) and prepare mountpoints with strict permissions
 # Kept before COPY commands so rebuilds with script changes are instantaneous
 RUN groupadd -g 1000 agent && \
     useradd -u 1000 -g agent -m -s /bin/bash agent && \
-    mkdir -p /workspace /home/agent/.gemini/antigravity-cli /home/agent/.npm-global /home/agent/.ssh && \
+    mkdir -p /workspace /opt/python/versions /opt/python/bin /home/agent/.gemini/antigravity-cli /home/agent/.npm-global /home/agent/.ssh && \
     chmod 700 /home/agent/.gemini/antigravity-cli /home/agent/.ssh && \
-    chown -R agent:agent /workspace /home/agent && \
+    chown -R agent:agent /workspace /opt/python /home/agent
+
+# Install uv (fast Python version & package manager)
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+# Configure uv and Python bytecode cache (kept out of the mounted project folder)
+ENV UV_PYTHON_INSTALL_DIR=/opt/python/versions \
+    UV_PYTHON_BIN_DIR=/opt/python/bin \
+    UV_LINK_MODE=copy \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPYCACHEPREFIX=/tmp/pycache \
+    PATH="/opt/python/bin:$PATH"
+
+# Install the latest stable Python as default (python / python3) so every project stage
+# has an up-to-date Python interpreter available for quick scripts and prototyping,
+# and strip SUID/SGID bits from all system binaries for defense-in-depth against privilege escalation
+RUN uv python install --no-cache --default && \
+    python --version && \
+    rm -rf /home/agent/.cache && \
+    chown -R agent:agent /opt/python /home/agent && \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + 2>/dev/null || true
 
 # Copy executable scripts and configurations last to maximize Docker layer cache hits
@@ -77,30 +95,18 @@ CMD ["agy"]
 
 # ==============================================================================
 # Stage 2: Base Python Environment
-# Shared foundation providing uv and managed Python runtime (without Node/PostgreSQL)
+# Shared foundation providing the project's pinned Python version via uv
+# (alongside the latest default Python from base, without Node/PostgreSQL)
 # ==============================================================================
 FROM base AS python-base
-
-USER root
 
 # Python version should match the project's production image (e.g. python:3.12-slim)
 ARG PYTHON_VERSION=3.12
 
-# 1. Install uv (fast Python version & package manager)
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
-
-# 2. Configure uv and Python bytecode cache (kept out of the mounted project folder)
-ENV UV_PYTHON_INSTALL_DIR=/opt/python \
-    UV_LINK_MODE=copy \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPYCACHEPREFIX=/tmp/pycache
-
-# 3. Install Python ${PYTHON_VERSION} (independent of Debian bookworm's system Python 3.11)
+# Install Python ${PYTHON_VERSION} (independent of Debian bookworm's system Python 3.11)
 RUN uv python install --no-cache ${PYTHON_VERSION} && \
-    rm -rf /home/agent/.cache && \
-    chown -R agent:agent /opt/python /home/agent
+    rm -rf /home/agent/.cache
 
-USER agent
 CMD ["agy"]
 
 
