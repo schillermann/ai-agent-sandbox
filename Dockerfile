@@ -10,7 +10,7 @@
 #   - rust-game:         rust-base + X11/OpenGL/Wayland libraries (Game engine & graphics profile)
 #   - pyresponse:        python-base + prebuilt project venv for ~/code/pyresponse
 #                        (requires the additional build context 'pyresponse-src')
-#   - badger-os:         rust-base + bare-metal target (aarch64-unknown-none), QEMU & GDB for ~/code/badger-os
+#   - badger-os:         rust-base + bare-metal targets (aarch64-unknown-none, riscv64gc-unknown-none-elf), QEMU (AArch64/RISC-V 64 + OpenSBI) & GDB for ~/code/badger-os
 # ==============================================================================
 
 # ==============================================================================
@@ -258,25 +258,28 @@ CMD ["agy"]
 
 
 # ==============================================================================
-# Stage 7: badger-os (AArch64 Rust Microkernel & OS Development)
-# Specifically tailored for ~/code/badger-os with bare-metal AArch64 Rust
-# toolchain, LLVM binutils, QEMU system emulation, and multi-arch GDB.
+# Stage 7: badger-os (AArch64 & RISC-V 64 Rust Microkernel & OS Development)
+# Specifically tailored for ~/code/badger-os with bare-metal AArch64 and
+# RISC-V 64 Rust toolchains, LLVM binutils, QEMU system emulation (with
+# OpenSBI), and multi-arch GDB.
 # ==============================================================================
 FROM rust-base AS badger-os
 
 USER root
 ARG DEBIAN_FRONTEND=noninteractive
 
-# 1. Install QEMU AArch64 system emulator (via qemu-system-arm), Option-ROMs (ipxe-qemu), and multi-arch GDB
+# 1. Install QEMU AArch64 & RISC-V 64 system emulators, OpenSBI firmware, Option-ROMs (ipxe-qemu), and multi-arch GDB
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gdb-multiarch \
     ipxe-qemu \
+    opensbi \
     qemu-system-arm \
+    qemu-system-misc \
     && rm -rf /var/lib/apt/lists/*
 
-# 2. Add AArch64 bare-metal target and LLVM binary utilities to the base Rust toolchain
+# 2. Add AArch64 and RISC-V 64 bare-metal targets and LLVM binary utilities to the base Rust toolchain
 RUN /usr/local/cargo/bin/rustup component add llvm-tools-preview && \
-    /usr/local/cargo/bin/rustup target add aarch64-unknown-none && \
+    /usr/local/cargo/bin/rustup target add aarch64-unknown-none riscv64gc-unknown-none-elf && \
     /usr/local/cargo/bin/cargo install cargo-binutils && \
     chown -R agent:agent /usr/local/rustup /usr/local/cargo /home/agent && \
     rm -rf /usr/local/rustup/downloads /usr/local/rustup/tmp /usr/local/cargo/registry /usr/local/cargo/.package-cache
