@@ -260,8 +260,8 @@ CMD ["agy"]
 # ==============================================================================
 # Stage 7: badger-os (AArch64 & RISC-V 64 Rust Microkernel & OS Development)
 # Specifically tailored for ~/code/badger-os with bare-metal AArch64 and
-# RISC-V 64 Rust toolchains, LLVM binutils, QEMU system emulation (with
-# OpenSBI), and multi-arch GDB.
+# RISC-V 64 Rust toolchains, LLVM binutils, cargo-nextest, QEMU system
+# emulation (with OpenSBI), and multi-arch GDB.
 # ==============================================================================
 FROM rust-base AS badger-os
 
@@ -283,6 +283,13 @@ RUN /usr/local/cargo/bin/rustup component add llvm-tools-preview && \
     /usr/local/cargo/bin/cargo install cargo-binutils && \
     chown -R agent:agent /usr/local/rustup /usr/local/cargo /home/agent && \
     rm -rf /usr/local/rustup/downloads /usr/local/rustup/tmp /usr/local/cargo/registry /usr/local/cargo/.package-cache
+
+# 3. Install prebuilt cargo-nextest binary for fast Rust test execution
+RUN curl --proto '=https' --tlsv1.2 -fsSL "https://get.nexte.st/latest/$(uname -m)-unknown-linux-gnu.tar.gz" | \
+    tar -xz --no-same-owner -C /usr/local/cargo/bin && \
+    chown agent:agent /usr/local/cargo/bin/cargo-nextest && \
+    chmod 755 /usr/local/cargo/bin/cargo-nextest && \
+    /usr/local/cargo/bin/cargo nextest --version
 
 USER agent
 CMD ["agy"]
